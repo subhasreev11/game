@@ -1,0 +1,1047 @@
+<!DOCTYPE html>
+<html>
+<head>
+<title>Stone Paper Scissors</title>
+<style>
+  :root{
+    --bg:#15131c;
+    --bg-panel:#1e1b28;
+    --gold:#e8b34e;
+    --teal:#4fd1c5;
+    --coral:#ff6b6b;
+    --ink:#f4f1ea;
+    --muted:#8b8698;
+    --line:#332f42;
+  }
+
+  *{box-sizing:border-box; margin:0; padding:0;}
+
+  body{
+    min-height:100vh;
+    background:
+      radial-gradient(circle at 20% -10%, rgba(232,179,78,0.10), transparent 45%),
+      radial-gradient(circle at 100% 110%, rgba(79,209,197,0.10), transparent 45%),
+      var(--bg);
+    color:var(--ink);
+    font-family:'Segoe UI', 'Helvetica Neue', Arial, sans-serif;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    padding:24px;
+  }
+
+  .arena{
+    width:100%;
+    max-width:640px;
+    background:var(--bg-panel);
+    border:1px solid var(--line);
+    border-radius:20px;
+    padding:32px 28px 28px;
+    box-shadow:0 30px 60px -20px rgba(0,0,0,0.6);
+    position:relative;
+    overflow:hidden;
+  }
+
+  .arena::before{
+    content:"";
+    position:absolute;
+    top:-40%; left:50%;
+    width:140%; height:140%;
+    transform:translateX(-50%);
+    background:conic-gradient(from 0deg, transparent 0deg, rgba(232,179,78,0.06) 60deg, transparent 120deg);
+    animation:spin 14s linear infinite;
+    pointer-events:none;
+  }
+
+  @keyframes spin{ to{ transform:translateX(-50%) rotate(360deg);} }
+
+  header{
+    text-align:center;
+    margin-bottom:22px;
+    position:relative;
+  }
+
+  .eyebrow{
+    letter-spacing:0.35em;
+    text-transform:uppercase;
+    font-size:11px;
+    color:var(--teal);
+    font-weight:600;
+    margin-bottom:6px;
+  }
+
+  h1{
+    font-size:32px;
+    font-weight:800;
+    letter-spacing:-0.01em;
+  }
+
+  h1 span{ color:var(--gold); }
+
+  /* ---------- Mode select menu ---------- */
+  .mode-grid{
+    display:flex;
+    flex-direction:column;
+    gap:14px;
+    position:relative;
+  }
+
+  .mode-card{
+    background:#1a1725;
+    border:1px solid var(--line);
+    border-radius:14px;
+    padding:18px 20px;
+    display:flex;
+    align-items:center;
+    gap:16px;
+    cursor:pointer;
+    transition:transform 0.15s ease, border-color 0.15s ease, background 0.15s ease;
+    text-align:left;
+    width:100%;
+    color:var(--ink);
+  }
+
+  .mode-card:hover{
+    transform:translateY(-3px);
+    border-color:var(--gold);
+    background:#211c30;
+  }
+
+  .mode-icon{
+    font-size:34px;
+    flex-shrink:0;
+    width:52px;
+    text-align:center;
+  }
+
+  .mode-info h3{
+    font-size:16px;
+    margin-bottom:3px;
+  }
+
+  .mode-info p{
+    font-size:12px;
+    color:var(--muted);
+  }
+
+  /* ---------- Shared game-screen bits ---------- */
+  .game-screen{ position:relative; }
+
+  .back-btn{
+    background:none;
+    border:1px solid var(--line);
+    color:var(--muted);
+    padding:6px 14px;
+    border-radius:20px;
+    font-size:11px;
+    letter-spacing:0.06em;
+    text-transform:uppercase;
+    cursor:pointer;
+    margin-bottom:18px;
+    transition:color 0.15s ease, border-color 0.15s ease;
+  }
+
+  .back-btn:hover{
+    color:var(--teal);
+    border-color:var(--teal);
+  }
+
+  .scoreboard{
+    display:flex;
+    justify-content:center;
+    align-items:center;
+    gap:18px;
+    margin:20px 0 26px;
+    position:relative;
+  }
+
+  .score-box{
+    background:#151220;
+    border:1px solid var(--line);
+    border-radius:12px;
+    padding:10px 22px;
+    text-align:center;
+    min-width:88px;
+  }
+
+  .score-box .label{
+    font-size:10px;
+    letter-spacing:0.18em;
+    text-transform:uppercase;
+    color:var(--muted);
+    margin-bottom:4px;
+  }
+
+  .score-box .value{
+    font-size:26px;
+    font-weight:800;
+  }
+
+  .score-box.you .value, .score-box.p1 .value{ color:var(--teal); }
+  .score-box.ai .value, .score-box.p2 .value{ color:var(--coral); }
+
+  .vs-divider{
+    font-size:13px;
+    font-weight:700;
+    color:var(--muted);
+    letter-spacing:0.1em;
+  }
+
+  .duel{
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    gap:14px;
+    background:#141119;
+    border:1px solid var(--line);
+    border-radius:16px;
+    padding:26px 18px;
+    margin-bottom:24px;
+    min-height:140px;
+  }
+
+  .duel.four-duel{
+    flex-wrap:wrap;
+    row-gap:18px;
+  }
+
+  .fighter{
+    flex:1;
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+    gap:8px;
+  }
+
+  .duel.four-duel .fighter{
+    flex:0 0 46%;
+  }
+
+  .hand{
+    font-size:58px;
+    line-height:1;
+    filter:drop-shadow(0 6px 14px rgba(0,0,0,0.4));
+    transition:transform 0.15s ease, opacity 0.15s ease;
+  }
+
+  .duel.four-duel .hand{
+    font-size:38px;
+  }
+
+  .fighter.shaking .hand{
+    animation:shake 0.35s ease-in-out infinite;
+  }
+
+  .fighter.out .hand{
+    opacity:0.3;
+  }
+
+  @keyframes shake{
+    0%,100%{ transform:translateY(0) rotate(0deg);}
+    25%{ transform:translateY(-6px) rotate(-8deg);}
+    75%{ transform:translateY(-6px) rotate(8deg);}
+  }
+
+  .fighter .who{
+    font-size:11px;
+    text-transform:uppercase;
+    letter-spacing:0.15em;
+    color:var(--muted);
+    font-weight:600;
+  }
+
+  .fighter.out .who{
+    color:var(--coral);
+  }
+
+  .clash{
+    font-size:20px;
+    font-weight:800;
+    color:var(--gold);
+    width:44px;
+    text-align:center;
+  }
+
+  .result-banner{
+    text-align:center;
+    font-size:16px;
+    font-weight:700;
+    min-height:26px;
+    margin-bottom:14px;
+    letter-spacing:0.01em;
+  }
+
+  .result-banner.win{ color:var(--teal); }
+  .result-banner.lose{ color:var(--coral); }
+  .result-banner.draw{ color:var(--gold); }
+
+  .turn-label{
+    text-align:center;
+    font-size:12px;
+    color:var(--muted);
+    letter-spacing:0.08em;
+    text-transform:uppercase;
+    margin-bottom:14px;
+  }
+
+  .round-label{
+    text-align:center;
+    font-size:11px;
+    color:var(--muted);
+    letter-spacing:0.12em;
+    text-transform:uppercase;
+    margin-bottom:8px;
+  }
+
+  .controls{
+    display:flex;
+    justify-content:center;
+    gap:16px;
+    flex-wrap:wrap;
+  }
+
+  .move-btn{
+    background:#1a1725;
+    border:1px solid var(--line);
+    border-radius:14px;
+    color:var(--ink);
+    padding:16px 22px;
+    font-size:34px;
+    cursor:pointer;
+    transition:transform 0.15s ease, border-color 0.15s ease, background 0.15s ease;
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+    gap:6px;
+    min-width:92px;
+  }
+
+  .move-btn .name{
+    font-size:11px;
+    text-transform:uppercase;
+    letter-spacing:0.12em;
+    color:var(--muted);
+    font-weight:600;
+  }
+
+  .move-btn:hover{
+    transform:translateY(-4px);
+    border-color:var(--gold);
+    background:#211c30;
+  }
+
+  .move-btn:active{ transform:translateY(-1px) scale(0.97); }
+
+  .move-btn:focus-visible{
+    outline:2px solid var(--teal);
+    outline-offset:3px;
+  }
+
+  .pass-gate{
+    text-align:center;
+    padding:10px 6px 4px;
+  }
+
+  .pass-gate p{
+    font-size:13px;
+    color:var(--muted);
+    margin-bottom:14px;
+    line-height:1.5;
+  }
+
+  .pass-gate p strong{ color:var(--ink); }
+
+  .ready-btn{
+    background:linear-gradient(135deg, var(--gold), #d99a2b);
+    border:none;
+    color:#1a1400;
+    font-weight:700;
+    padding:12px 28px;
+    border-radius:24px;
+    font-size:13px;
+    letter-spacing:0.05em;
+    text-transform:uppercase;
+    cursor:pointer;
+    transition:transform 0.15s ease;
+  }
+
+  .ready-btn:hover{ transform:translateY(-2px); }
+
+  .footer-row{
+    display:flex;
+    justify-content:center;
+    margin-top:22px;
+  }
+
+  .reset-btn{
+    background:none;
+    border:1px solid var(--line);
+    color:var(--muted);
+    padding:8px 18px;
+    border-radius:20px;
+    font-size:12px;
+    letter-spacing:0.08em;
+    text-transform:uppercase;
+    cursor:pointer;
+    transition:color 0.15s ease, border-color 0.15s ease;
+  }
+
+  .reset-btn:hover{
+    color:var(--coral);
+    border-color:var(--coral);
+  }
+
+  .streak{
+    text-align:center;
+    font-size:12px;
+    color:var(--muted);
+    margin-top:8px;
+    letter-spacing:0.05em;
+  }
+
+  .streak strong{ color:var(--gold); }
+
+  /* ---------- 4 player status chips ---------- */
+  .player-status-grid{
+    display:grid;
+    grid-template-columns:repeat(4, 1fr);
+    gap:8px;
+    margin:20px 0 22px;
+  }
+
+  .player-chip{
+    background:#151220;
+    border:1px solid var(--line);
+    border-radius:10px;
+    padding:9px 4px;
+    text-align:center;
+    transition:border-color 0.2s ease, opacity 0.2s ease;
+  }
+
+  .player-chip .wins{
+    color:var(--gold);
+    font-weight:800;
+    font-size:16px;
+  }
+
+  .player-chip .pname{
+    font-size:9.5px;
+    text-transform:uppercase;
+    letter-spacing:0.05em;
+    color:var(--muted);
+    margin-top:2px;
+  }
+
+  .player-chip.turn{
+    border-color:var(--teal);
+  }
+
+  .player-chip.out{
+    opacity:0.35;
+  }
+
+  .player-chip .out-tag{
+    font-size:9px;
+    color:var(--coral);
+    font-weight:700;
+    margin-top:2px;
+  }
+
+  @media (max-width:420px){
+    .duel{ padding:18px 10px; }
+    .hand{ font-size:44px; }
+    .duel.four-duel .hand{ font-size:30px; }
+    .move-btn{ padding:12px 14px; font-size:26px; min-width:76px; }
+    .player-status-grid{ gap:6px; }
+  }
+
+  @media (prefers-reduced-motion: reduce){
+    .arena::before{ animation:none; }
+    .fighter.shaking .hand{ animation:none; }
+    .move-btn, .mode-card{ transition:none; }
+  }
+</style>
+</head>
+<body>
+
+<div class="arena">
+
+  <!-- ============ MENU SCREEN ============ -->
+  <div id="menuScreen">
+    <header>
+      <div class="eyebrow">SS MATches</div>
+      <h1>Stone · Paper · Scissors</h1>
+    </header>
+    <div class="mode-grid">
+      <button class="mode-card" data-mode="cpu">
+        <div class="mode-icon">🤖</div>
+        <div class="mode-info">
+          <h3>You vs CPU</h3>
+          <p>Classic single player — best your streak against the computer</p>
+        </div>
+      </button>
+      <button class="mode-card" data-mode="pvp">
+        <div class="mode-icon">🧑‍🤝‍🧑</div>
+        <div class="mode-info">
+          <h3>Player 1 vs Player 2</h3>
+          <p>Pass the device — each player locks in their move in secret</p>
+        </div>
+      </button>
+      <button class="mode-card" data-mode="four">
+        <div class="mode-icon">🏆</div>
+        <div class="mode-info">
+          <h3>4 Player Battle</h3>
+          <p>Elimination rounds — last hand standing wins the match</p>
+        </div>
+      </button>
+    </div>
+  </div>
+
+  <!-- ============ CPU SCREEN ============ -->
+  <div id="cpuScreen" class="game-screen" style="display:none">
+    <button class="back-btn" data-back>← Menu</button>
+    <header>
+      <div class="eyebrow">SS MATches</div>
+      <h1>You <span>vs</span> CPU</h1>
+    </header>
+
+    <div class="scoreboard">
+      <div class="score-box you">
+        <div class="label">You</div>
+        <div class="value" id="cpuYouScore">0</div>
+      </div>
+      <div class="vs-divider">VS</div>
+      <div class="score-box ai">
+        <div class="label">CPU</div>
+        <div class="value" id="cpuAiScore">0</div>
+      </div>
+    </div>
+
+    <div class="duel">
+      <div class="fighter" id="cpuYouFighter">
+        <div class="hand" id="cpuYouHand">✊</div>
+        <div class="who">You</div>
+      </div>
+      <div class="clash">⚔️</div>
+      <div class="fighter" id="cpuAiFighter">
+        <div class="hand" id="cpuAiHand">✊</div>
+        <div class="who">CPU</div>
+      </div>
+    </div>
+
+    <div class="result-banner" id="cpuBanner">Pick your move to start the duel</div>
+
+    <div class="controls" id="cpuControls">
+      <button class="move-btn" data-move="rock" aria-label="Play Rock"><span>✊</span><span class="name">Rock</span></button>
+      <button class="move-btn" data-move="paper" aria-label="Play Paper"><span>✋</span><span class="name">Paper</span></button>
+      <button class="move-btn" data-move="scissors" aria-label="Play Scissors"><span>✌️</span><span class="name">Scissors</span></button>
+    </div>
+
+    <div class="streak" id="cpuStreakLine">Best streak: <strong id="cpuBestStreak">0</strong></div>
+
+    <div class="footer-row">
+      <button class="reset-btn" id="cpuResetBtn">Reset Match</button>
+    </div>
+  </div>
+
+  <!-- ============ PVP SCREEN ============ -->
+  <div id="pvpScreen" class="game-screen" style="display:none">
+    <button class="back-btn" data-back>← Menu</button>
+    <header>
+      <div class="eyebrow">SS MATches</div>
+      <h1>Player 1 <span>vs</span> Player 2</h1>
+    </header>
+
+    <div class="scoreboard">
+      <div class="score-box p1">
+        <div class="label">P1</div>
+        <div class="value" id="pvpP1Score">0</div>
+      </div>
+      <div class="vs-divider">VS</div>
+      <div class="score-box p2">
+        <div class="label">P2</div>
+        <div class="value" id="pvpP2Score">0</div>
+      </div>
+    </div>
+
+    <div class="duel">
+      <div class="fighter" id="pvpP1Fighter">
+        <div class="hand" id="pvpP1Hand">❓</div>
+        <div class="who">Player 1</div>
+      </div>
+      <div class="clash">⚔️</div>
+      <div class="fighter" id="pvpP2Fighter">
+        <div class="hand" id="pvpP2Hand">❓</div>
+        <div class="who">Player 2</div>
+      </div>
+    </div>
+
+    <div class="result-banner" id="pvpBanner"></div>
+    <div class="turn-label" id="pvpTurnLabel">Player 1: choose your move</div>
+
+    <div class="controls" id="pvpControls">
+      <button class="move-btn" data-move="rock" aria-label="Play Rock"><span>✊</span><span class="name">Rock</span></button>
+      <button class="move-btn" data-move="paper" aria-label="Play Paper"><span>✋</span><span class="name">Paper</span></button>
+      <button class="move-btn" data-move="scissors" aria-label="Play Scissors"><span>✌️</span><span class="name">Scissors</span></button>
+    </div>
+
+    <div class="pass-gate" id="pvpPassGate" style="display:none">
+      <p>Move locked in! Pass the device to <strong id="pvpPassName">Player 2</strong>.</p>
+      <button class="ready-btn" id="pvpReadyBtn">I'm ready</button>
+    </div>
+
+    <div class="footer-row">
+      <button class="reset-btn" id="pvpResetBtn">Reset Match</button>
+    </div>
+  </div>
+
+  <!-- ============ 4 PLAYER SCREEN ============ -->
+  <div id="fourScreen" class="game-screen" style="display:none">
+    <button class="back-btn" data-back>← Menu</button>
+    <header>
+      <div class="eyebrow">SS MATches</div>
+      <h1>4 Player <span>Battle</span></h1>
+    </header>
+
+    <div class="round-label" id="fourRoundLabel">Round 1</div>
+    <div class="player-status-grid" id="fourStatusGrid"></div>
+
+    <div class="duel four-duel" id="fourDuel">
+      <div class="fighter" id="fourFighter0"><div class="hand" id="fourHand0">❓</div><div class="who">Player 1</div></div>
+      <div class="fighter" id="fourFighter1"><div class="hand" id="fourHand1">❓</div><div class="who">Player 2</div></div>
+      <div class="fighter" id="fourFighter2"><div class="hand" id="fourHand2">❓</div><div class="who">Player 3</div></div>
+      <div class="fighter" id="fourFighter3"><div class="hand" id="fourHand3">❓</div><div class="who">Player 4</div></div>
+    </div>
+
+    <div class="result-banner" id="fourBanner"></div>
+    <div class="turn-label" id="fourTurnLabel">Player 1: choose your move</div>
+
+    <div class="controls" id="fourControls">
+      <button class="move-btn" data-move="rock" aria-label="Play Rock"><span>✊</span><span class="name">Rock</span></button>
+      <button class="move-btn" data-move="paper" aria-label="Play Paper"><span>✋</span><span class="name">Paper</span></button>
+      <button class="move-btn" data-move="scissors" aria-label="Play Scissors"><span>✌️</span><span class="name">Scissors</span></button>
+    </div>
+
+    <div class="pass-gate" id="fourPassGate" style="display:none">
+      <p>Move locked in! Pass the device to <strong id="fourPassName">Player 2</strong>.</p>
+      <button class="ready-btn" id="fourReadyBtn">I'm ready</button>
+    </div>
+
+    <div class="footer-row">
+      <button class="reset-btn" id="fourResetBtn">New Tournament</button>
+    </div>
+  </div>
+
+</div>
+
+<script>
+  const ICONS = { rock: '✊', paper: '✋', scissors: '✌️' };
+  const BEATS = { rock: 'scissors', paper: 'rock', scissors: 'paper' };
+  const NAMES4 = ['Player 1', 'Player 2', 'Player 3', 'Player 4'];
+
+  function cap(word){ return word.charAt(0).toUpperCase() + word.slice(1); }
+  function randomMove(){ const m = Object.keys(ICONS); return m[Math.floor(Math.random()*m.length)]; }
+  function decide(a, b){ if (a===b) return 'draw'; return BEATS[a]===b ? 'win' : 'lose'; }
+
+  /* ================= MENU / NAV ================= */
+  const screens = {
+    menu: document.getElementById('menuScreen'),
+    cpu: document.getElementById('cpuScreen'),
+    pvp: document.getElementById('pvpScreen'),
+    four: document.getElementById('fourScreen'),
+  };
+
+  function showScreen(name){
+    Object.values(screens).forEach(s => s.style.display = 'none');
+    screens[name].style.display = 'block';
+  }
+
+  document.querySelectorAll('.mode-card').forEach(card => {
+    card.addEventListener('click', () => {
+      const mode = card.dataset.mode;
+      showScreen(mode);
+      if (mode === 'four' && !fourInitialized){ fourInit(); }
+    });
+  });
+
+  document.querySelectorAll('[data-back]').forEach(btn => {
+    btn.addEventListener('click', () => showScreen('menu'));
+  });
+
+  /* ================= CPU MODE ================= */
+  (function(){
+    const youHand = document.getElementById('cpuYouHand');
+    const aiHand = document.getElementById('cpuAiHand');
+    const youFighter = document.getElementById('cpuYouFighter');
+    const aiFighter = document.getElementById('cpuAiFighter');
+    const banner = document.getElementById('cpuBanner');
+    const youScoreEl = document.getElementById('cpuYouScore');
+    const aiScoreEl = document.getElementById('cpuAiScore');
+    const bestStreakEl = document.getElementById('cpuBestStreak');
+    const resetBtn = document.getElementById('cpuResetBtn');
+    const moveBtns = document.querySelectorAll('#cpuControls .move-btn');
+
+    let youScore = 0, aiScore = 0, currentStreak = 0, bestStreak = 0, locked = false;
+
+    function setBanner(text, cls){
+      banner.textContent = text;
+      banner.className = 'result-banner' + (cls ? ' ' + cls : '');
+    }
+
+    function playRound(you){
+      if (locked) return;
+      locked = true;
+      moveBtns.forEach(b => b.disabled = true);
+      youFighter.classList.add('shaking');
+      aiFighter.classList.add('shaking');
+      setBanner('Shaking hands...', '');
+
+      let ticks = 0;
+      const timer = setInterval(() => {
+        youHand.textContent = ICONS[randomMove()];
+        aiHand.textContent = ICONS[randomMove()];
+        ticks++;
+        if (ticks >= 6){
+          clearInterval(timer);
+          reveal(you);
+        }
+      }, 100);
+    }
+
+    function reveal(you){
+      const ai = randomMove();
+      youHand.textContent = ICONS[you];
+      aiHand.textContent = ICONS[ai];
+      youFighter.classList.remove('shaking');
+      aiFighter.classList.remove('shaking');
+
+      const outcome = decide(you, ai);
+      if (outcome === 'win'){
+        youScore++; currentStreak++; bestStreak = Math.max(bestStreak, currentStreak);
+        setBanner(`You win! ${cap(you)} beats ${cap(ai)}`, 'win');
+      } else if (outcome === 'lose'){
+        aiScore++; currentStreak = 0;
+        setBanner(`CPU wins. ${cap(ai)} beats ${cap(you)}`, 'lose');
+      } else {
+        setBanner(`Draw — both played ${cap(you)}`, 'draw');
+      }
+
+      youScoreEl.textContent = youScore;
+      aiScoreEl.textContent = aiScore;
+      bestStreakEl.textContent = bestStreak;
+      locked = false;
+      moveBtns.forEach(b => b.disabled = false);
+    }
+
+    moveBtns.forEach(btn => btn.addEventListener('click', () => playRound(btn.dataset.move)));
+
+    resetBtn.addEventListener('click', () => {
+      youScore = 0; aiScore = 0; currentStreak = 0; bestStreak = 0;
+      youScoreEl.textContent = '0'; aiScoreEl.textContent = '0'; bestStreakEl.textContent = '0';
+      youHand.textContent = '✊'; aiHand.textContent = '✊';
+      setBanner('Pick your move to start the duel', '');
+    });
+  })();
+
+  /* ================= PVP MODE ================= */
+  (function(){
+    const p1Hand = document.getElementById('pvpP1Hand');
+    const p2Hand = document.getElementById('pvpP2Hand');
+    const p1Fighter = document.getElementById('pvpP1Fighter');
+    const p2Fighter = document.getElementById('pvpP2Fighter');
+    const banner = document.getElementById('pvpBanner');
+    const turnLabel = document.getElementById('pvpTurnLabel');
+    const p1ScoreEl = document.getElementById('pvpP1Score');
+    const p2ScoreEl = document.getElementById('pvpP2Score');
+    const controls = document.getElementById('pvpControls');
+    const passGate = document.getElementById('pvpPassGate');
+    const passName = document.getElementById('pvpPassName');
+    const readyBtn = document.getElementById('pvpReadyBtn');
+    const resetBtn = document.getElementById('pvpResetBtn');
+    const moveBtns = controls.querySelectorAll('.move-btn');
+
+    let p1Score = 0, p2Score = 0;
+    let step = 'p1'; // 'p1' | 'pass' | 'p2' | 'reveal'
+    let p1Move = null, p2Move = null;
+
+    function setBanner(text, cls){
+      banner.textContent = text || '';
+      banner.className = 'result-banner' + (cls ? ' ' + cls : '');
+    }
+
+    function startRound(){
+      step = 'p1'; p1Move = null; p2Move = null;
+      p1Hand.textContent = '❓'; p2Hand.textContent = '❓';
+      p1Fighter.classList.remove('shaking'); p2Fighter.classList.remove('shaking');
+      setBanner('', '');
+      turnLabel.style.display = 'block';
+      turnLabel.textContent = "Player 1: choose your move";
+      controls.style.display = 'flex';
+      passGate.style.display = 'none';
+    }
+
+    function pick(move){
+      if (step === 'p1'){
+        p1Move = move;
+        step = 'pass';
+        controls.style.display = 'none';
+        turnLabel.style.display = 'none';
+        passName.textContent = 'Player 2';
+        passGate.style.display = 'block';
+      } else if (step === 'p2'){
+        p2Move = move;
+        step = 'reveal';
+        controls.style.display = 'none';
+        turnLabel.style.display = 'none';
+        passGate.style.display = 'none';
+        revealRound();
+      }
+    }
+
+    readyBtn.addEventListener('click', () => {
+      step = 'p2';
+      passGate.style.display = 'none';
+      turnLabel.style.display = 'block';
+      turnLabel.textContent = "Player 2: choose your move";
+      controls.style.display = 'flex';
+    });
+
+    function revealRound(){
+      p1Fighter.classList.add('shaking');
+      p2Fighter.classList.add('shaking');
+      setBanner('Revealing...', '');
+      let ticks = 0;
+      const timer = setInterval(() => {
+        p1Hand.textContent = ICONS[randomMove()];
+        p2Hand.textContent = ICONS[randomMove()];
+        ticks++;
+        if (ticks >= 6){
+          clearInterval(timer);
+          finishReveal();
+        }
+      }, 100);
+    }
+
+    function finishReveal(){
+      p1Hand.textContent = ICONS[p1Move];
+      p2Hand.textContent = ICONS[p2Move];
+      p1Fighter.classList.remove('shaking');
+      p2Fighter.classList.remove('shaking');
+
+      const outcome = decide(p1Move, p2Move);
+      if (outcome === 'win'){
+        p1Score++;
+        setBanner(`Player 1 wins! ${cap(p1Move)} beats ${cap(p2Move)}`, 'win');
+      } else if (outcome === 'lose'){
+        p2Score++;
+        setBanner(`Player 2 wins! ${cap(p2Move)} beats ${cap(p1Move)}`, 'lose');
+      } else {
+        setBanner(`Draw — both played ${cap(p1Move)}`, 'draw');
+      }
+      p1ScoreEl.textContent = p1Score;
+      p2ScoreEl.textContent = p2Score;
+
+      turnLabel.style.display = 'block';
+      turnLabel.textContent = 'Tap a move below to start the next round';
+      controls.style.display = 'flex';
+      step = 'p1-next';
+    }
+
+    moveBtns.forEach(btn => btn.addEventListener('click', () => {
+      if (step === 'p1-next'){ startRound(); pick(btn.dataset.move); return; }
+      pick(btn.dataset.move);
+    }));
+
+    resetBtn.addEventListener('click', () => {
+      p1Score = 0; p2Score = 0;
+      p1ScoreEl.textContent = '0'; p2ScoreEl.textContent = '0';
+      startRound();
+    });
+
+    startRound();
+  })();
+
+  /* ================= 4 PLAYER MODE ================= */
+  let fourInitialized = false;
+  let fourApi = null;
+
+  function fourInit(){
+    fourInitialized = true;
+
+    const hands = [0,1,2,3].map(i => document.getElementById('fourHand' + i));
+    const fighters = [0,1,2,3].map(i => document.getElementById('fourFighter' + i));
+    const statusGrid = document.getElementById('fourStatusGrid');
+    const roundLabel = document.getElementById('fourRoundLabel');
+    const banner = document.getElementById('fourBanner');
+    const turnLabel = document.getElementById('fourTurnLabel');
+    const controls = document.getElementById('fourControls');
+    const passGate = document.getElementById('fourPassGate');
+    const passName = document.getElementById('fourPassName');
+    const readyBtn = document.getElementById('fourReadyBtn');
+    const resetBtn = document.getElementById('fourResetBtn');
+    const moveBtns = controls.querySelectorAll('.move-btn');
+
+    const state = {
+      wins: [0,0,0,0],
+      active: [0,1,2,3],
+      pickQueue: [],
+      pickIdx: 0,
+      moves: {},
+      round: 1,
+    };
+
+    function setBanner(text, cls){
+      banner.textContent = text || '';
+      banner.className = 'result-banner' + (cls ? ' ' + cls : '');
+    }
+
+    function renderStatus(){
+      statusGrid.innerHTML = NAMES4.map((name, i) => {
+        const isActive = state.active.includes(i);
+        const isTurn = isActive && state.pickQueue[state.pickIdx] === i;
+        const classes = ['player-chip'];
+        if (!isActive) classes.push('out');
+        if (isTurn) classes.push('turn');
+        return `<div class="${classes.join(' ')}">
+                  <div class="wins">${state.wins[i]}</div>
+                  <div class="pname">${name}</div>
+                  ${isActive ? '' : '<div class="out-tag">OUT</div>'}
+                </div>`;
+      }).join('');
+      roundLabel.textContent = 'Round ' + state.round;
+    }
+
+    function resetHandsForRound(){
+      state.active.forEach(i => { hands[i].textContent = '❓'; fighters[i].classList.remove('out'); });
+      [0,1,2,3].filter(i => !state.active.includes(i)).forEach(i => {
+        hands[i].textContent = '✖';
+        fighters[i].classList.add('out');
+      });
+    }
+
+    function startRound(){
+      state.pickQueue = [...state.active];
+      state.pickIdx = 0;
+      state.moves = {};
+      resetHandsForRound();
+      setBanner('', '');
+      renderStatus();
+      showPickStep();
+    }
+
+    function showPickStep(){
+      const p = state.pickQueue[state.pickIdx];
+      turnLabel.style.display = 'block';
+      turnLabel.textContent = `${NAMES4[p]}: choose your move`;
+      controls.style.display = 'flex';
+      passGate.style.display = 'none';
+      renderStatus();
+    }
+
+    function pick(move){
+      const p = state.pickQueue[state.pickIdx];
+      state.moves[p] = move;
+      state.pickIdx++;
+      if (state.pickIdx < state.pickQueue.length){
+        controls.style.display = 'none';
+        turnLabel.style.display = 'none';
+        passName.textContent = NAMES4[state.pickQueue[state.pickIdx]];
+        passGate.style.display = 'block';
+      } else {
+        controls.style.display = 'none';
+        turnLabel.style.display = 'none';
+        passGate.style.display = 'none';
+        revealRound();
+      }
+    }
+
+    function revealRound(){
+      state.active.forEach(i => fighters[i].classList.add('shaking'));
+      setBanner('Revealing...', '');
+      let ticks = 0;
+      const timer = setInterval(() => {
+        state.active.forEach(i => { hands[i].textContent = ICONS[randomMove()]; });
+        ticks++;
+        if (ticks >= 6){
+          clearInterval(timer);
+          finishReveal();
+        }
+      }, 100);
+    }
+
+    function finishReveal(){
+      state.active.forEach(i => {
+        hands[i].textContent = ICONS[state.moves[i]];
+        fighters[i].classList.remove('shaking');
+      });
+
+      const distinct = [...new Set(state.active.map(i => state.moves[i]))];
+
+      if (distinct.length === 1 || distinct.length === 3){
+        setBanner('Draw round — everyone re-picks!', 'draw');
+        turnLabel.style.display = 'block';
+        turnLabel.textContent = 'Tap a move below to replay the round';
+        controls.style.display = 'flex';
+        state.pickQueue = [];
+        state.pickIdx = -1; // sentinel: next pick triggers replay
+        moveBtns.__replay = true;
+        return;
+      }
+
+      const [a, b] = distinct;
+      const winMove = BEATS[a] === b ? a : b;
+      const loseMove = winMove === a ? b : a;
+      const winners = state.active.filter(i => state.moves[i] === winMove);
+      const losers = state.active.filter(i => state.moves[i] === loseMove);
+
+      state.active = winners;
+
+      let text = `${cap(winMove)} beats ${cap(loseMove)} — ${losers.map(i => NAMES4[i]).join(', ')} eliminated!`;
+
+      if (state.active.length === 1){
+        const champion = state.active[0];
+        state.wins[champion]++;
+        text += ` 🏆 ${NAMES4[champion]} wins the battle!`;
+        setBanner(text, 'win');
+        renderStatus();
+        turnLabel.style.display = 'block';
+        turnLabel.textContent = 'Tap "New Tournament" to play again';
+        controls.style.display = 'none';
+        passGate.style.display = 'none';
+      } else {
+        setBanner(text, 'lose');
+        state.round++;
+        renderStatus();
+        turnLabel.style.display = 'block';
+        turnLabel.textContent = `${state.active.length} players remain — get ready`;
+        setTimeout(() => startRound(), 1900);
+      }
+    }
+
+    moveBtns.forEach(btn => btn.addEventListener('click', () => {
+      if (moveBtns.__replay){
+        moveBtns.__replay = false;
+        startRound();
+        pick(btn.dataset.move);
+        return;
+      }
+      pick(btn.dataset.move);
+    }));
+
+    readyBtn.addEventListener('click', () => showPickStep());
+
+    resetBtn.addEventListener('click', () => {
+      state.wins = [0,0,0,0];
+      state.active = [0,1,2,3];
+      state.round = 1;
+      moveBtns.__replay = false;
+      startRound();
+    });
+
+    startRound();
+    fourApi = state;
+  }
+</script>
+
+</body>
+</html>
