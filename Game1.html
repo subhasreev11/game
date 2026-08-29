@@ -1,0 +1,450 @@
+<!DOCTYPE html>
+<head>
+<title>Stone Paper Scissors</title>
+<style>
+  :root{
+    --bg:#15131c;
+    --bg-panel:#1e1b28;
+    --gold:#e8b34e;
+    --teal:#4fd1c5;
+    --coral:#ff6b6b;
+    --ink:#f4f1ea;
+    --muted:#8b8698;
+    --line:#332f42;
+  }
+
+  *{box-sizing:border-box; margin:0; padding:0;}
+
+  @font-face{
+    font-family:'local-fallback';
+    src:local('Arial');
+  }
+
+  body{
+    min-height:100vh;
+    background:
+      radial-gradient(circle at 20% -10%, rgba(78, 232, 229, 0.732), transparent 45%),
+      radial-gradient(circle at 100% 110%, rgba(146, 79, 209, 0.585), transparent 45%),
+      var(--bg);
+    color:var(--ink);
+    font-family:'Segoe UI', 'Helvetica Neue', Arial, sans-serif;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    padding:24px;
+  }
+
+  .arena{
+    width:100%;
+    max-width:640px;
+    background:var(grey);
+    border:1px solid var(--line);
+    border-radius:20px;
+    padding:32px 28px 28px;
+    box-shadow:0 30px 60px -20px rgba(0,0,0,0.6);
+    position:relative;
+    overflow:hidden;
+  }
+
+  .arena::before{
+    content:"";
+    position:absolute;
+    top:-40%; left:50%;
+    width:140%; height:140%;
+    transform:translateX(-50%);
+    background:conic-gradient(from 0deg, transparent 0deg, rgba(232,179,78,0.06) 60deg, transparent 120deg);
+    animation:spin 14s linear infinite;
+    pointer-events:none;
+  }
+
+  @keyframes spin{ to{ transform:translateX(-50%) rotate(360deg);} }
+
+  header{
+    text-align:center;
+    margin-bottom:22px;
+    position:relative;
+  }
+
+  .eyebrow{
+    letter-spacing:0.35em;
+    text-transform:uppercase;
+    font-size:11px;
+    color:var(--teal);
+    font-weight:600;
+    margin-bottom:6px;
+  }
+
+  h1{
+    font-size:32px;
+    font-weight:800;
+    letter-spacing:-0.01em;
+  }
+
+  h1 span{ color:var(--gold); }
+
+  .scoreboard{
+    display:flex;
+    justify-content:center;
+    align-items:center;
+    gap:18px;
+    margin:20px 0 26px;
+    position:relative;
+  }
+
+  .score-box{
+    background:#151220;
+    border:1px solid var(--line);
+    border-radius:12px;
+    padding:10px 22px;
+    text-align:center;
+    min-width:88px;
+  }
+
+  .score-box .label{
+    font-size:10px;
+    letter-spacing:0.18em;
+    text-transform:uppercase;
+    color:var(--muted);
+    margin-bottom:4px;
+  }
+
+  .score-box .value{
+    font-size:26px;
+    font-weight:800;
+  }
+
+  .score-box.you .value{ color:var(--teal); }
+  .score-box.ai .value{ color:var(--coral); }
+
+  .vs-divider{
+    font-size:13px;
+    font-weight:700;
+    color:var(--muted);
+    letter-spacing:0.1em;
+  }
+
+  .duel{
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    gap:14px;
+    background:#141119;
+    border:1px solid var(--line);
+    border-radius:16px;
+    padding:26px 18px;
+    margin-bottom:24px;
+    min-height:140px;
+  }
+
+  .fighter{
+    flex:1;
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+    gap:8px;
+  }
+
+  .hand{
+    font-size:58px;
+    line-height:1;
+    filter:drop-shadow(0 6px 14px rgba(0,0,0,0.4));
+    transition:transform 0.15s ease;
+  }
+
+  .fighter.shaking .hand{
+    animation:shake 0.35s ease-in-out infinite;
+  }
+
+  @keyframes shake{
+    0%,100%{ transform:translateY(0) rotate(0deg);}
+    25%{ transform:translateY(-6px) rotate(-8deg);}
+    75%{ transform:translateY(-6px) rotate(8deg);}
+  }
+
+  .fighter .who{
+    font-size:11px;
+    text-transform:uppercase;
+    letter-spacing:0.15em;
+    color:var(--muted);
+    font-weight:600;
+  }
+
+  .clash{
+    font-size:20px;
+    font-weight:800;
+    color:var(--gold);
+    width:44px;
+    text-align:center;
+  }
+
+  .result-banner{
+    text-align:center;
+    font-size:17px;
+    font-weight:700;
+    min-height:26px;
+    margin-bottom:20px;
+    letter-spacing:0.01em;
+  }
+
+  .result-banner.win{ color:var(--teal); }
+  .result-banner.lose{ color:var(--coral); }
+  .result-banner.draw{ color:var(--gold); }
+
+  .controls{
+    display:flex;
+    justify-content:center;
+    gap:16px;
+    flex-wrap:wrap;
+  }
+
+  .move-btn{
+    background:#1a1725;
+    border:1px solid var(--line);
+    border-radius:14px;
+    color:var(--ink);
+    padding:16px 22px;
+    font-size:34px;
+    cursor:pointer;
+    transition:transform 0.15s ease, border-color 0.15s ease, background 0.15s ease;
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+    gap:6px;
+    min-width:92px;
+  }
+
+  .move-btn .name{
+    font-size:11px;
+    text-transform:uppercase;
+    letter-spacing:0.12em;
+    color:var(--muted);
+    font-weight:600;
+  }
+
+  .move-btn:hover{
+    transform:translateY(-4px);
+    border-color:var(--gold);
+    background:#211c30;
+  }
+
+  .move-btn:active{ transform:translateY(-1px) scale(0.97); }
+
+  .move-btn:focus-visible{
+    outline:2px solid var(--teal);
+    outline-offset:3px;
+  }
+
+  .footer-row{
+    display:flex;
+    justify-content:center;
+    margin-top:22px;
+  }
+
+  .reset-btn{
+    background:none;
+    border:1px solid var(--line);
+    color:var(--muted);
+    padding:8px 18px;
+    border-radius:20px;
+    font-size:12px;
+    letter-spacing:0.08em;
+    text-transform:uppercase;
+    cursor:pointer;
+    transition:color 0.15s ease, border-color 0.15s ease;
+  }
+
+  .reset-btn:hover{
+    color:var(--coral);
+    border-color:var(--coral);
+  }
+
+  .streak{
+    text-align:center;
+    font-size:12px;
+    color:var(--muted);
+    margin-top:8px;
+    letter-spacing:0.05em;
+  }
+
+  .streak strong{ color:var(--gold); }
+
+  @media (max-width:420px){
+    .duel{ padding:18px 10px; }
+    .hand{ font-size:44px; }
+    .move-btn{ padding:12px 14px; font-size:26px; min-width:76px; }
+  }
+
+  @media (prefers-reduced-motion: reduce){
+    .arena::before{ animation:none; }
+    .fighter.shaking .hand{ animation:none; }
+    .move-btn{ transition:none; }
+  }
+</style>
+</head>
+<body>
+
+<div class="arena">
+  <header>
+    <div class="eyebrow"><h1>SS MATches</h1></div>
+    <h1>Stone · Paper · Scissors</h1>
+  </header>
+
+  <div class="scoreboard">
+    <div class="score-box you">
+      <div class="label">You</div>
+      <div class="value" id="youScore">0</div>
+    </div>
+    <div class="vs-divider">VS</div>
+    <div class="score-box ai">
+      <div class="label">CPU</div>
+      <div class="value" id="aiScore">0</div>
+    </div>
+  </div>
+
+  <div class="duel">
+    <div class="fighter" id="youFighter">
+      <div class="hand" id="youHand">✊</div>
+      <div class="who">You</div>
+    </div>
+    <div class="clash">⚔️</div>
+    <div class="fighter" id="aiFighter">
+      <div class="hand" id="aiHand">✊</div>
+      <div class="who">CPU</div>
+    </div>
+  </div>
+
+  <div class="result-banner" id="resultBanner">Pick your move to start the duel</div>
+
+  <div class="controls">
+    <button class="move-btn" data-move="rock" aria-label="Play Rock">
+      <span>✊</span>
+      <span class="name">Rock</span>
+    </button>
+    <button class="move-btn" data-move="paper" aria-label="Play Paper">
+      <span>✋</span>
+      <span class="name">Paper</span>
+    </button>
+    <button class="move-btn" data-move="scissors" aria-label="Play Scissors">
+      <span>✌️</span>
+      <span class="name">Scissors</span>
+    </button>
+  </div>
+
+  <div class="streak" id="streakLine">Best streak: <strong id="bestStreak">0</strong></div>
+
+  <div class="footer-row">
+    <button class="reset-btn" id="resetBtn">Reset Match</button>
+  </div>
+</div>
+
+<script>
+  const ICONS = { rock: '✊', paper: '✋', scissors: '✌️' };
+  const BEATS = { rock: 'scissors', paper: 'rock', scissors: 'paper' };
+
+  const youHand = document.getElementById('youHand');
+  const aiHand = document.getElementById('aiHand');
+  const youFighter = document.getElementById('youFighter');
+  const aiFighter = document.getElementById('aiFighter');
+  const resultBanner = document.getElementById('resultBanner');
+  const youScoreEl = document.getElementById('youScore');
+  const aiScoreEl = document.getElementById('aiScore');
+  const bestStreakEl = document.getElementById('bestStreak');
+  const resetBtn = document.getElementById('resetBtn');
+  const moveBtns = document.querySelectorAll('.move-btn');
+
+  let youScore = 0;
+  let aiScore = 0;
+  let currentStreak = 0;
+  let bestStreak = 0;
+  let locked = false;
+
+  function randomMove(){
+    const moves = Object.keys(ICONS);
+    return moves[Math.floor(Math.random() * moves.length)];
+  }
+
+  function decide(you, ai){
+    if (you === ai) return 'draw';
+    return BEATS[you] === ai ? 'win' : 'lose';
+  }
+
+  function setBanner(text, cls){
+    resultBanner.textContent = text;
+    resultBanner.className = 'result-banner' + (cls ? ' ' + cls : '');
+  }
+
+  function playRound(you){
+    if (locked) return;
+    locked = true;
+    moveBtns.forEach(b => b.disabled = true);
+
+    youFighter.classList.add('shaking');
+    aiFighter.classList.add('shaking');
+    setBanner('Shaking hands...', '');
+
+    let ticks = 0;
+    const shakeTimer = setInterval(() => {
+      youHand.textContent = ICONS[randomMove()];
+      aiHand.textContent = ICONS[randomMove()];
+      ticks++;
+      if (ticks >= 6){
+        clearInterval(shakeTimer);
+        revealResult(you);
+      }
+    }, 100);
+  }
+
+  function revealResult(you){
+    const ai = randomMove();
+    youHand.textContent = ICONS[you];
+    aiHand.textContent = ICONS[ai];
+    youFighter.classList.remove('shaking');
+    aiFighter.classList.remove('shaking');
+
+    const outcome = decide(you, ai);
+
+    if (outcome === 'win'){
+      youScore++;
+      currentStreak++;
+      bestStreak = Math.max(bestStreak, currentStreak);
+      setBanner(`You win! ${cap(you)} beats ${cap(ai)}`, 'win');
+    } else if (outcome === 'lose'){
+      aiScore++;
+      currentStreak = 0;
+      setBanner(`CPU wins. ${cap(ai)} beats ${cap(you)}`, 'lose');
+    } else {
+      setBanner(`Draw — both played ${cap(you)}`, 'draw');
+    }
+
+    youScoreEl.textContent = youScore;
+    aiScoreEl.textContent = aiScore;
+    bestStreakEl.textContent = bestStreak;
+
+    locked = false;
+    moveBtns.forEach(b => b.disabled = false);
+  }
+
+  function cap(word){
+    return word.charAt(0).toUpperCase() + word.slice(1);
+  }
+
+  moveBtns.forEach(btn => {
+    btn.addEventListener('click', () => playRound(btn.dataset.move));
+  });
+
+  resetBtn.addEventListener('click', () => {
+    youScore = 0;
+    aiScore = 0;
+    currentStreak = 0;
+    bestStreak = 0;
+    youScoreEl.textContent = '0';
+    aiScoreEl.textContent = '0';
+    bestStreakEl.textContent = '0';
+    youHand.textContent = '✊';
+    aiHand.textContent = '✊';
+    setBanner('Pick your move to start the duel', '');
+  });
+</script>
+
+</body>
+</html>
